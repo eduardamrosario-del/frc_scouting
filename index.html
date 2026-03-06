@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRC Scouting 2026</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#007bff">
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); max-width: 400px; margin: auto; }
+        input, button, textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background: #007bff; color: white; font-weight: bold; cursor: pointer; border: none; }
+        button:active { background: #0056b3; }
+        .counter-btn { background: #6c757d; font-size: 1.2em; }
+        .save-btn { background: #28a745; margin-top: 20px; }
+    </style>
+</head>
+
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+
+<body>
+
+<div class="card">
+    <h2>FRC Scouting 2026</h2>
+    
+    <label>Número do Time</label>
+    <input type="number" id="team" placeholder="Ex: 1772">
+
+    <label>Número da Partida</label>
+    <input type="number" id="match" placeholder="Ex: 12">
+
+    <hr>
+
+    <h3>Autônomo</h3>
+    <button class="counter-btn" onclick="add('auto')">+ Nota</button>
+    <button class="counter-btn" onclick="remove('auto')">- Nota</button>
+    <p>Total: <span id="auto-count">0</span></p>
+
+    <h3>Teleoperado</h3>
+    <button class="counter-btn" onclick="add('tele')">+ Nota</button>
+    <button class="counter-btn" onclick="remove('tele')">- Nota</button>
+    <p>Total: <span id="tele-count">0</span></p>
+    
+    <h3>Endgame</h3>
+
+    <label>
+        <input type="checkbox" id="climb" onchange="toggleClimb()">
+        Escalou (Climb)?
+    </label>
+
+    <div id="nivel-container" style="display: none; margin-top: 10px;">
+        <label><input type="radio" name="nivel" value="1"> Nível 1</label><br>
+        <label><input type="radio" name="nivel" value="2"> Nível 2</label><br>
+        <label><input type="radio" name="nivel" value="3"> Nível 3</label>
+    </div>
+
+    <textarea id="obs" placeholder="Observações (defesa, quebrou, etc)"></textarea>
+
+    <button class="save-btn" onclick="salvar()">SALVAR OFFLINE</button>
+    <button onclick="verTabela()">VER TABELA</button>
+
+</div>
+
+<script>
+    let scores = { auto: 0, tele: 0 };
+
+    function add(type) {
+        scores[type]++;
+        document.getElementById(type + '-count').innerText = scores[type];
+    }
+    
+    function remove(type) {
+        if (scores[type] > 0) {
+            scores[type]--;
+            document.getElementById(type + '-count').innerText = scores[type];
+        }
+    }
+
+    function toggleClimb() {
+        const climbChecked = document.getElementById("climb").checked;
+        const container = document.getElementById("nivel-container");
+
+        if (climbChecked) {
+            container.style.display = "block";
+        } else {
+            container.style.display = "none";
+            document.querySelectorAll('input[name="nivel"]').forEach(r => r.checked = false);
+        }
+    }
+
+    function salvar() {
+        const data = {
+            time: document.getElementById('team').value,
+            partida: document.getElementById('match').value,
+            auto: scores.auto,
+            tele: scores.tele,
+            climb: document.getElementById('climb').checked,
+            nivel: document.querySelector('input[name="nivel"]:checked')?.value || null,
+            obs: document.getElementById('obs').value
+        };
+
+        let registros = JSON.parse(localStorage.getItem("scouting")) || [];
+        registros.push(data);
+        localStorage.setItem("scouting", JSON.stringify(registros));
+
+        alert("Dados salvos offline!");
+
+        if(confirm("Limpar campos para próxima partida?")) {
+            location.reload();
+        }
+    }
+
+    function verTabela() {
+        let registros = JSON.parse(localStorage.getItem("scouting")) || [];
+        let tabela = `
+        <h2>Tabela de Dados</h2>
+        <table border="1" style="width:100%; border-collapse: collapse;">
+            <tr>
+                <th>Time</th>
+                <th>Partida</th>
+                <th>Auto</th>
+                <th>Tele</th>
+                <th>Climb</th>
+                <th>Nível</th>
+                <th>Obs</th>
+            </tr>
+        `;
+
+        registros.forEach(r => {
+            tabela += `
+                <tr>
+                    <td>${r.time}</td>
+                    <td>${r.partida}</td>
+                    <td>${r.auto}</td>
+                    <td>${r.tele}</td>
+                    <td>${r.climb ? "Sim" : "Não"}</td>
+                    <td>${r.nivel ? "Nível " + r.nivel : "-"}</td>
+                    <td>${r.obs}</td>
+                </tr>
+            `;
+        });
+
+        tabela += "</table><br><button onclick='location.reload()'>Voltar</button>";
+        document.body.innerHTML = tabela;
+    }
+</script>
+
+</body>
+</html>
+
